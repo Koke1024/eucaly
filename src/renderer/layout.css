@@ -1,0 +1,33 @@
+.pane-grid { position: relative; gap: 8px; }
+.app-shell:not(.maximized) .pane-grid:not(.single) > .terminal-pane:first-child { flex: 0 0 calc(var(--split) - 4px); }
+.pane-divider { position: absolute; background: transparent; border-radius: 4px; touch-action: none; z-index: 2; }
+.right .pane-divider { left: calc(var(--split) - 4px); top: 0; height: 100%; width: 8px; cursor: col-resize; }
+.down .pane-divider { top: calc(var(--split) - 4px); left: 0; width: 100%; height: 8px; cursor: row-resize; }
+.pane-divider:hover, .pane-divider:focus-visible, .pane-divider:active { background: var(--green); opacity: .5; }
+.pin-tab[aria-pressed="true"] { color: var(--green); }
+.process-tab .pin-tab[aria-pressed="false"] { opacity: .56; }
+.process-tab:hover .pin-tab, .process-tab:focus-within .pin-tab { opacity: 1; }
+.settings-tabs { display: flex; width: fit-content; margin: 0 0 20px; flex-wrap: wrap; }
+.modal .settings-body { min-height: 305px; }
+.advanced-fields { border-top: 1px solid var(--line); padding-block: 10px; margin-top: 12px; }
+.advanced-fields summary { padding: 7px 0; cursor: pointer; color: var(--green); font-size: 12px; }
+.advanced-fields summary small { margin-left: 12px; color: var(--secondary,#a4b7c6); }
+.advanced-fields[open] summary { margin-bottom: 12px; }
+.notifications-panel header { display: flex; align-items: center; gap: 10px; }
+.notifications-panel header h3 { margin: 0; }
+.notifications-panel article { overflow-wrap: anywhere; }
+.notifications-panel article button { float: right; }
+@container (max-width: 210px) {
+  .terminal-tools { overflow-x: auto; }
+  .terminal-status > span:nth-child(n+3) { display: none; }
+  .terminal-caption { min-width: 50px; }
+}
+
+.dependencies { border: 1px solid var(--line); padding: 10px 12px; margin: 0 0 18px; border-radius: 8px; max-height: 155px; overflow: auto; }
+.dependencies legend { font-size: 12px; }
+.dialog-body .dependencies label { display: flex; flex-direction: row; gap: 8px; align-items: center; margin: 5px; overflow-wrap: anywhere; cursor: pointer; }
+.dependencies input[type=checkbox] { width: 15px; height: 15px; margin: 0; accent-color: var(--green); }
+.health, .launch-env { flex: none; font-size: 11px; }
+.healthy, .log-line .log-location { color: var(--green); }
+.unhealthy { color: var(--critical,#ff818b); }
+.log-line .log-location { display: inline-flex; gap: 5px; margin-left: 10px; align-items: center; text-decoration: underline; width: auto; }

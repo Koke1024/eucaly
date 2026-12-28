@@ -1,0 +1,18 @@
+name: Eucaly playground
+icon_initials: EP
+
+processes:
+  Web server:
+    command: node server.cjs
+    auto_start: false
+    restart_when_changed:
+      - server.cjs
+    env:
+      PORT: "4178"
+  Worker:
+    command: node worker.cjs
+    auto_start: false
+    auto_restart: true
+  Environment:
+    command: node -e "console.log('Node', process.version); console.log('Project', process.cwd())"
+    auto_start: false

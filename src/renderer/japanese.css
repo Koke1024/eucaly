@@ -1,0 +1,29 @@
+/* Keep the terminal grid and its monospace font independent of the UI locale. */
+:root:lang(ja) {
+  font-family: Inter, "Segoe UI", "Yu Gothic UI", "Hiragino Sans", Meiryo, sans-serif;
+  line-break: strict;
+}
+:lang(ja) :is(.eyebrow, .section-heading, .workspace-summary, .stat-card > span, .activity-table th) {
+  font-size: 11px;
+  letter-spacing: .02em;
+}
+:lang(ja) :is(.dialog-body .hint, .dialog-body .label-hint, .toggle-label small, .batch-note) {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--secondary,#9cafbe);
+}
+:lang(ja) :is(.process-section, .tag-option, .text-button, .sidebar-filter input, .process-select, .scope-switch button) {
+  font-size: 12px;
+}
+:lang(ja) .process-section { color: var(--secondary,#92a7b9); }
+:lang(ja) .section-heading { gap: 5px; padding-inline: 13px 9px; }
+:lang(ja) .section-heading > span:first-child { white-space: nowrap; }
+:lang(ja) .welcome h1 { font-size: clamp(28px, 3.1vw, 44px); line-height: 1.28; letter-spacing: .01em; }
+:lang(ja) .activity-table .text-button { font-size: 11px; }
+:lang(ja) .dialog-footer { flex-wrap: wrap; }
+:lang(ja) .process-metadata { line-height: 1.55; }
+:lang(ja) .modal .review-details dt { white-space: normal; }
+:lang(ja) .process-header .status-pill { white-space: nowrap; }
+:lang(ja) .monitor-controls .scope-switch button { font-size: 11px; }
+:lang(ja) .tag-filter-controls select { min-width: 0; }
+:lang(ja) .tag-filter-controls button { flex-shrink: 0; }

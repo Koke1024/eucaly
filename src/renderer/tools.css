@@ -1,0 +1,58 @@
+/* Keep both xterm instances mounted while focusing or maximizing a pane. */
+.pane-grid { display: flex; flex: 1; min-height: 0; gap: 7px; margin: 0 14px 12px; }
+.pane-grid.down { flex-direction: column; }
+.terminal-pane { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; container-type: inline-size; }
+.terminal-pane .terminal-shell { min-width: 0; width: 100%; min-height: 0; margin: 0; }
+.pane-grid:not(.single) .current .terminal-shell { border-color: var(--accent); }
+.pane-grid:not(.single) .current .terminal-caption { color: var(--green); }
+.terminal-tools > button { flex: none; }
+.terminal-search { max-width: calc(100% - 12px); right: 6px; }
+.terminal-search input { min-width: 28px; flex: 1; }
+.terminal-search span { white-space: nowrap; }
+.maximized .tab-bar, .maximized .terminal-pane:not(.current) { display: none; }
+.maximized .pane-grid { margin: 0; }
+@container (max-width: 565px) {
+  .terminal-tools { padding-inline: 6px; gap: 3px; }
+  .terminal-tools .text-button span, .terminal-status > span:nth-last-child(-n+4) { display: none; }
+  .terminal-status { padding-inline: 8px; gap: 5px; white-space: nowrap; }
+  .terminal-tools .text-button { width: 23px; justify-content: center; }
+  .terminal-caption { max-width: none; gap: 4px; }
+}
+@container (max-width: 330px) {
+  .terminal-caption > svg, .terminal-status > span:nth-last-child(5) { display: none; }
+  .terminal-search { gap: 3px; padding: 4px; }
+}
+.tab-bar, .tab-list, .process-tab, .process-tab button:first-child { display: flex; align-items: center; min-width: 0; }
+.tab-bar { flex: none; padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.tab-list { overflow-x: auto; flex: 1; scrollbar-width: thin; }
+.process-tab { flex: none; border-right: 1px solid var(--line); border-top: 2px solid transparent; color: var(--secondary,#91a6b8); padding-right: 5px; }
+.process-tab.current { color: var(--accent); border-top-color: var(--green); background: var(--subtle,#1b2c32); }
+.process-tab.visible { color: var(--green); }
+.process-tab:hover { background: var(--hover); }
+.process-tab button:first-child { height: 32px; font-size: 12px; gap: 7px; max-width: 205px; padding-inline: 10px 6px; }
+.process-tab .icon-button { width: 21px; height: 21px; }
+.split-choices button, .member-list label { display: flex; flex-direction: row; align-items: center; gap: 10px; margin: 0; padding: 11px; width: 100%; border-radius: 5px; text-align: left; cursor: pointer; }
+.split-choices button:hover, .member-list label:hover { background: var(--raised,#22323d); }
+.split-choices small { margin-left: auto; color: var(--secondary,#a1b5c7); max-width: 52%; overflow-wrap: anywhere; }
+.member-list { max-height: 40vh; overflow-y: auto; }
+.member-list input { width: auto; margin: 0; flex-shrink: 0; accent-color: var(--green); }
+.member-list span { flex: 1; overflow-wrap: anywhere; }
+.member-list code { display: block; margin-top: 4px; color: var(--secondary,#90a6b8); font-size: 11px; }
+.run-groups { margin-bottom: 21px; }
+.group-row { background: var(--surface,#121c25); border: 1px solid var(--raised,#273743); border-radius: 7px; display: flex; gap: 8px; align-items: center; margin: 7px 0; padding: 11px 14px; flex-wrap: wrap; }
+.group-name { text-align: left; flex: 1 1 135px; overflow-wrap: anywhere; }
+.group-name:hover, .activity-table .text-button { color: var(--green); }
+.group-name span { display: block; color: var(--secondary,#a4b6c7); font-size: 11px; margin-top: 4px; }
+.group-row small, .member-list small { color: var(--warning,#ecc985); margin-right: 5px; }
+.activity-filters { flex-wrap: wrap; }
+.activity-filters .sidebar-filter { min-width: 185px; flex: 1; max-width: 360px; }
+.activity-table { min-width: 660px; }
+.activity-table code { font-size: 11px; color: var(--secondary,#94a9bb); }
+.activity-table td { overflow-wrap: anywhere; }
+.activity-table .text-button { white-space: normal; text-align: left; overflow-wrap: anywhere; }
+.port-table th:nth-child(1) { width: 18%; }
+.port-table th:nth-child(2) { width: 25%; }
+.port-table th:nth-child(3) { width: 10%; }
+.port-table th:nth-child(4) { width: 34%; }
+.port-table th:last-child { width: 13%; }
+.port-table td:first-child strong { font: 600 14px Consolas, monospace; color: var(--ink,#d5e7f4); }

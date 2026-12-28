@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Eucaly",
+  "version": "1.9.1",
+  "identifier": "local.eucaly.tauri",
+  "build": {
+    "beforeDevCommand": "npm run tauri:frontend",
+    "devUrl": "http://127.0.0.1:5174",
+    "frontendDist": "../dist/tauri-renderer"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-src 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "externalBin": [
+      "binaries/eucaly-node"
+    ],
+    "resources": {
+      "engine/": "engine/"
+    },
+    "category": "DeveloperTool",
+    "shortDescription": "Local commands and interactive terminals",
+    "macOS": {
+      "minimumSystemVersion": "13.5"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

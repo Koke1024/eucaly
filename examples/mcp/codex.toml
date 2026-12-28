@@ -1,0 +1,3 @@
+[mcp_servers.eucaly]
+command = "node"
+args = ["/absolute/path/to/eucaly/dist/mcp/index.cjs"]

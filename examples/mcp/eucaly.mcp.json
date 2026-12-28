@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "eucaly": {
+      "command": "node",
+      "args": [
+        "/absolute/path/to/eucaly/dist/mcp/index.cjs"
+      ]
+    }
+  }
+}
