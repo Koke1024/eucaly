@@ -1,28 +1,24 @@
-# Eucaly 1.9.1 の MCP 連携
+# Eucaly の MCP 連携
 
-デスクトップアプリと同じ配布フォルダーの MCP サーバーを組み合わせます。通常は39ツール、読み取り専用では16ツールです。
+Eucaly の MCP サーバーは、ローカルで起動中のデスクトップアプリと AI クライアントをつなぎます。通常は39ツール、読み取り専用では16ツールを利用できます。
 
-## Windows で接続する
+## 配布フォルダーから接続する
 
-1. 作業中のターミナルやコマンドを停止できるタイミングで、旧版のトレイメニューから「Eucaly を終了」を選びます。×ボタンでは常駐が続きます。
-2. 1.9.1 の `Eucaly.exe` を開きます。同じフォルダーで次のコマンドを実行し、使うクライアントに合わせて接続設定を表示します。
+1. Windows では `Eucaly.exe`、macOS では `Eucaly.app` を開きます。
+2. 同じ配布フォルダーでクライアントに合うコマンドを実行します。読み取り専用にする場合は末尾に `--read-only` を付けます。
+3. 表示された `eucaly` の接続設定を AI クライアントに登録し、再接続します。コマンドは設定を表示するだけで、クライアントの設定ファイルは変更しません。
+4. クライアントから `eucaly_doctor` を実行します。`connected` が `true` なら接続できています。`appVersion` は接続先のアプリのバージョンです。
 
-```powershell
-.\eucaly-mcp.cmd --version
-.\eucaly-mcp.cmd --config codex
-.\eucaly-mcp.cmd --config json
-```
+| 設定形式 | Windows（PowerShell） | macOS |
+| --- | --- | --- |
+| Codex 用 TOML | `.\eucaly-mcp.cmd --config codex` | `./eucaly-mcp --config codex` |
+| 汎用 JSON | `.\eucaly-mcp.cmd --config json` | `./eucaly-mcp --config json` |
 
-3. クライアントの既存の `eucaly` 登録を更新して再接続します。設定の表示だけでは登録は変わりません。Windows の起動コマンドは配布版の `eucaly-node.exe`、引数は同じフォルダーの `engine/eucaly-mcp.cjs` です。
-4. `eucaly_doctor` の `connected` が `true`、`appVersion` が `1.9.1` で、ツール一覧に `eucaly_get_launch` があれば新版に接続しています。アプリだけ更新した場合、ツール一覧は旧版のままです。
+配布フォルダーには Node.js と MCP サーバーが同梱されています。生成した設定には実行ファイル、サーバー、データ保存先の絶対パスが入ります。フォルダーを移動した場合は接続設定を再生成し、クライアントの登録を更新します。
 
-macOS では同梱の `./eucaly-mcp` を使います。読み取り専用にする場合は、設定生成時に `--read-only` を追加します。
+## ソースから接続する
 
-## 別の場所やクライアントで使う
-
-配布版（Tauri）は追加Node.jsなしで使用できる。配布フォルダの `eucaly-mcp`（Windowsは `eucaly-mcp.cmd`）に `--config json` または `--config codex` を付けて実行し、生成した接続設定を使う。以下はNode.jsでソース版・単体サーバーを実行する場合の手順。
-
-ソースからビルドする場合:
+リポジトリのルートで依存関係をインストールし、CLI と MCP サーバーをビルドします。接続設定はクライアントに合わせてどちらかの形式を選びます。
 
 ```sh
 npm ci
@@ -31,23 +27,19 @@ node bin/eucaly-mcp.cjs --config json
 node bin/eucaly-mcp.cjs --config codex
 ```
 
-`--config` は、そのマシンのNode実行ファイル、MCPバンドル、保存先の絶対パスを含む設定を標準出力へ表示する。AIクライアントの設定ファイルは変更しない。プロジェクトやサーバーファイルを移動した場合は再生成する。
+`dist/mcp/index.cjs` は依存モジュールを同梱しており、単体で別の場所へコピーできます。移動先で `node /absolute/path/to/eucaly-mcp.cjs --config json` を実行すると、その場所に合わせて設定を生成できます。
 
-`npm run build` が生成する `dist/mcp/index.cjs` は単体の `eucaly-mcp.cjs` として別の場所へコピーして使える（Tauri版の配布物には `engine/eucaly-mcp.cjs` として同梱する）。このファイルはNodeの標準モジュール以外の依存を同梱しているため、ソースや `node_modules` をコピーせずに利用できる。
+MCP の標準出力は JSON-RPC 専用です。AI クライアントの起動コマンドには `node` とスクリプトの絶対パスを指定します。`npm run mcp` では npm のメッセージが標準出力に混じります。
 
-```sh
-node /absolute/path/to/eucaly-mcp.cjs --config json
-```
+### データの保存先
 
-実際のMCP起動設定には `node` とスクリプトの絶対パスを指定する。`npm run mcp` はnpmの実行メッセージが標準出力に混じるため、クライアントの起動コマンドには使わない。MCP実行中の標準出力はJSON-RPC専用で、診断は標準エラーに出力する。
-
-アプリの保存先を変更した場合は、MCP側も同じ `EUCALY_HOME` にする。
+アプリと MCP サーバーは同じ保存先を使用します。既定は `~/.eucaly` です。保存先を変更した場合は、接続設定を生成するときにも `EUCALY_HOME` を指定します。
 
 ```sh
 EUCALY_HOME=/absolute/custom/home node bin/eucaly-mcp.cjs --config codex
 ```
 
-既定は `~/.eucaly`。ポートや認証トークンをクライアント設定へ転記する必要はない。毎回 `connection.json` を読み直すため、アプリ再起動後のポート・トークン変更にも追従する。
+サーバーは呼び出しごとに `connection.json` を読み、アプリの再起動後も接続先を更新します。クライアントにポートや認証トークンを転記する必要はありません。
 
 ## 公開ツール一覧
 
@@ -95,7 +87,7 @@ EUCALY_HOME=/absolute/custom/home node bin/eucaly-mcp.cjs --config codex
 
 IDは一覧にある完全なUUIDを使います。コマンドやプロジェクトの削除、対話ターミナルへの入力、保護された変数の取得や変更、本番の実行確認は公開していません。
 
-## 新機能の使い方
+## 操作例
 
 ### 診断とログ
 
@@ -126,9 +118,9 @@ IDは一覧にある完全なUUIDを使います。コマンドやプロジェ�
 - レイアウトには `workspaceId` を使います。`eucaly_update_layout` の `patch` は `open`、`pinned`、`selected`、`split`、`ratio`、`reopen` に対応します。配列は全置換です。`{"split":{"ids":["左のID","右のID"],"direction":"right"},"ratio":60}` で左右に分割します。上下は `down`、分割解除は `split: null`、比率は20～80、直前のタブ復元は `reopen: true` です。
 - デスクトップ設定の変更には `confirm: true` と変更する項目だけを渡します。`login` は真偽値、`showShortcut` と `paletteShortcut` は文字列で、空文字で解除します。復元やOS設定の変更は利用者が明示的に承認したときだけ行います。
 
-## 更新の例とルール
+## 設定とコマンドの更新
 
-`eucaly_update_settings` の引数例:
+次の例では `eucaly_update_settings` でフォントサイズ、通知レベル、同時実行数、コマンドパレットのキーを変更します。
 
 ```json
 {
@@ -143,7 +135,7 @@ IDは一覧にある完全なUUIDを使います。コマンドやプロジェ�
 
 設定項目は `language`（`system` / `ja` / `en`）、`theme`、`accent`、`density`、`notifications`（`Important` / `All` / `None`）、`desktopNotifications`、`bell`、`fontSize`（10〜28）、`maxConcurrent`（整数1〜256）、`editor`、`editorArgs`、`externalTerminal`、`externalTerminalArgs`、`shortcuts`。未指定の設定は保持する。`shortcuts` はキーごとにマージし、引数配列はフィールド全体を置き換える。空のpatch、未知のキー、範囲外の値はエラーになる。
 
-Settings画面を開いたままMCPが更新すると、手入力していない項目は新しい値を表示する。入力中の項目は下書きを維持し、Saveでは手入力した項目だけを更新する。同じ項目を両者が変更した場合は、最後にSaveした手入力の値が有効になる。
+設定画面を開いたまま MCP で更新すると、編集中の項目は下書きを保持し、それ以外は更新を反映します。**設定を保存** は手入力した項目だけを更新します。同じ項目を両方で編集した場合は、最後に保存した値が有効です。
 
 Commandを編集する場合は、最初に `eucaly_get_command` で取得し、その `revision` を次の `expectedRevision` に渡す。
 
@@ -167,41 +159,7 @@ Commandを編集する場合は、最初に `eucaly_get_command` で取得し、
 - 設定変更・作成・承認だけではプロセスを起動・再起動しない。実行中Commandの新しい設定は次の起動から適用する。実行内容の承認とStart/Restartは、ユーザーが依頼した場合に別のツール呼び出しとして行う。
 - Workspace間のProject移動はファイル移動を伴わず、稼働プロセスを維持する。
 
-## 読み取り専用とエラー時の扱い
-
-参照だけを許可したいクライアントでは `--read-only` を付ける。変更ツールは一覧から省かれ、名前を直接指定しても実行できない。
-
-```sh
-node bin/eucaly-mcp.cjs --config json --read-only
-```
-
-`EUCALY_MCP_READ_ONLY=1` でも同じ動作になる。Commandや出力はプロジェクトのデータとして扱う。ログやコマンド文字列にも機密値が含まれる場合があるため、必要な出力だけを取得する。`eucaly_read_output` の既定上限は12,000文字、最大100,000文字。
-
-| 状況 | 対処 |
-|---|---|
-| `desktop is not running` | アプリを起動し、両者の `EUCALY_HOME` を合わせる |
-| `Unsupported action` | 更新版アプリへ切り替える |
-| `changed since it was read` | Commandを再取得して最新revisionで編集する |
-| `Review and trust` | 実行内容を確認し、許可された場合だけhashを承認する |
-| `Invalid Eucaly connection file` | アプリを再起動して接続情報を再生成する |
-| 通信切断・タイムアウト | 変更が保存済みの可能性がある。状態を再取得してから必要な変更を再実行する |
-
-アプリ停止中でもMCP初期化とツール一覧の取得はできる。アプリへの操作はエラーとして返り、MCPプロセスは終了しない。更新操作を通信エラーで自動再送しない。
-
-このサーバーはローカルプロセスを起動できるMCPクライアント向け。クラウド専用クライアント向けの公開HTTPエンドポイントは提供しない。通信形式は[MCP公式stdio仕様](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)に従う。
-
-## 検証
-
-```sh
-npm run check         # ビルドと既存試験・MCP試験
-npm run test:mcp      # MCP実クライアントの結合試験
-```
-
-配布試験では独立した一時保存先を使い、単体MCPサーバーから配布アプリへ接続する。設定変更と永続化、開いている設定画面への反映、手入力とMCP変更の両方の保持、未信頼Startの無効化、承認後の実PTY起動・出力・停止、名前変更時のPID維持を確認する。
-
-## タグの設定・検索（1.2.0以降）
-
-アプリ本体とMCPサーバーの両方を1.2.0以降に更新する。Windows版で配布フォルダが変わった場合は、`eucaly-mcp.cmd --config json` / `--config codex` で接続設定を再生成する。
+## タグの設定と検索
 
 `eucaly_create_command` に `"tags": ["アプリA", "本番環境"]` を指定できる。既存Commandは `eucaly_get_command` で最新revisionとtagsを読み、`eucaly_update_command` へ次の引数を送る。
 
@@ -215,7 +173,7 @@ npm run test:mcp      # MCP実クライアントの結合試験
 
 `tags` は配列全体の置換。追加時は既存のタグも含めて渡し、1つ削除する場合は残すタグだけを渡す。`tags: []` は全削除、`tags` 省略は現状維持。最大100個、各80文字、前後の空白を除去して重複をまとめる。空名や制御文字は受け付けない。タグ変更は実行hash・承認・PIDを変えず、revisionは更新する。YAML同期・アプリ再起動後もタグを保持する。
 
-`eucaly_list_commands` の引数例:
+次の例は `eucaly_list_commands` で両方のタグを持つコマンドを検索します。
 
 ```json
 { "tags": ["アプリA", "本番環境"], "tagMatch": "all" }
@@ -223,4 +181,29 @@ npm run test:mcp      # MCP実クライアントの結合試験
 
 `all`（既定）はすべてのタグに一致、`any` はいずれかに一致。名前は大文字・小文字を区別した完全一致で、空配列はタグ条件なし。既存の `projectId` 条件と併用できる。
 
-AIへの依頼例: 「Eucalyの○○コマンドに、今のタグを残して『アプリA』『本番環境』を追加して」「アプリAかつ本番環境のコマンドを一覧にして」。
+## 読み取り専用とエラー時の扱い
+
+参照だけを許可したいクライアントでは `--read-only` を付ける。変更ツールは一覧から省かれ、名前を直接指定しても実行できない。
+
+```sh
+node bin/eucaly-mcp.cjs --config json --read-only
+```
+
+`EUCALY_MCP_READ_ONLY=1` でも同じ動作になる。Commandや出力はプロジェクトのデータとして扱う。ログやコマンド文字列にも機密値が含まれる場合があるため、必要な出力だけを取得する。`eucaly_read_output` の既定上限は12,000文字、最大100,000文字。
+
+| 状況 | 対処 |
+|---|---|
+| `desktop is not running` | アプリを起動し、両者の `EUCALY_HOME` を合わせる |
+| `Unsupported action` | アプリと MCP サーバーを同じ配布フォルダーのものにそろえ、接続設定を生成し直す |
+| `changed since it was read` | Commandを再取得して最新revisionで編集する |
+| `Review and trust` | 実行内容を確認し、許可された場合だけhashを承認する |
+| `Invalid Eucaly connection file` | アプリを再起動して接続情報を再生成する |
+| 通信切断・タイムアウト | 変更が保存済みの可能性がある。状態を再取得してから必要な変更を再実行する |
+
+アプリ停止中でもMCP初期化とツール一覧の取得はできる。アプリへの操作はエラーとして返り、MCPプロセスは終了しない。更新操作を通信エラーで自動再送しない。
+
+このサーバーはローカルプロセスを起動できるMCPクライアント向け。クラウド専用クライアント向けの公開HTTPエンドポイントは提供しない。通信形式は[MCP公式stdio仕様](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)に従う。
+
+## 検証
+
+`npm run build` の後に `npm run test:mcp` を実行すると、実際の stdio クライアントからツールの公開範囲、設定変更、承認、端末の起動・出力・停止を検証できます。Windows の配布フォルダーを使う場合は `npm run tauri:test:mcp:windows` で、デスクトップとの接続と再起動後の設定・レイアウトの復元も確認できます。
