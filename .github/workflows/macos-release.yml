@@ -1,0 +1,63 @@
+name: Build macOS release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apple-silicon:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Prepare the bundled runtime and frontend
+        run: |
+          test "$(uname -m)" = arm64
+          npm ci
+          npm run tauri:prepare
+      - name: Build the app
+        run: |
+          node scripts/tauri.mjs build --bundles app
+          npm run tauri:package
+      - name: Verify the app, terminal and MCP server
+        run: |
+          version=$(node -p "require('./package.json').version")
+          folder="release/tauri/$version/Eucaly-darwin-arm64"
+          app="$folder/Eucaly.app"
+          codesign --force --sign - "$app"
+          codesign --verify --strict "$app"
+          lipo -verify_arch arm64 "$app/Contents/MacOS/eucaly-tauri"
+          test "$("$folder/eucaly" --version)" = "$version"
+          test "$("$folder/eucaly-mcp" --version)" = "$version"
+          node scripts/tauri-app-test.mjs "$app"
+      - name: Create and check the disk image
+        run: |
+          version=$(node -p "require('./package.json').version")
+          dmg="Eucaly-$version-macOS-arm64.dmg"
+          mkdir -p staging
+          ditto "release/tauri/$version/Eucaly-darwin-arm64" staging/Eucaly
+          ln -s /Applications staging/Applications
+          hdiutil create -volname Eucaly -srcfolder staging -format UDZO "$dmg"
+          hdiutil verify "$dmg"
+          mount="$RUNNER_TEMP/eucaly-image"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$dmg"
+          trap 'hdiutil detach "$mount"' EXIT
+          codesign --verify --strict "$mount/Eucaly/Eucaly.app"
+          test "$("$mount/Eucaly/eucaly-mcp" --version)" = "$version"
+          shasum -a 256 "$dmg" > "$dmg.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macOS-arm64
+          path: |
+            Eucaly-*-macOS-arm64.dmg
+            Eucaly-*-macOS-arm64.dmg.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
