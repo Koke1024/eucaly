@@ -12,13 +12,17 @@ const connectionSchema = z.object({
 });
 
 export class DesktopClient {
-  constructor(public directory = process.env.EUCALY_HOME || path.join(os.homedir(), '.eucaly')) {}
+  constructor(
+    public directory = process.env.EUCALY_HOME || path.join(os.homedir(), '.eucaly'),
+    private readonly options: { readOnly?: boolean } = {}
+  ) {}
 
   async call<T = unknown>(method: string, args: unknown = {}): Promise<T> {
     // Reload discovery on every request so an app restart rotates credentials cleanly.
     let connection: z.infer<typeof connectionSchema>;
+    const file = this.options.readOnly ? 'connection-readonly.json' : 'connection.json';
     try {
-      connection = connectionSchema.parse(JSON.parse(await fs.readFile(path.join(this.directory, 'connection.json'), 'utf8')));
+      connection = connectionSchema.parse(JSON.parse(await fs.readFile(path.join(this.directory, file), 'utf8')));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw new Error('Eucaly desktop is not running. Launch the app and check EUCALY_HOME.');
       throw new Error('Invalid Eucaly connection file. Restart the desktop app to regenerate it.');

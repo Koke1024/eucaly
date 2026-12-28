@@ -1,6 +1,6 @@
 {
   "name": "eucaly-desktop",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "private": true,
   "description": "A workspace for local commands and real terminals",
   "bin": {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { emptyService, environments, orderedCommands, type Environment, type Launch, type Service } from '../shared/launch';
+import { isUnsafeProfileEnv, UNSAFE_PROFILE_ENV_MESSAGE } from '../shared/launch-schema';
 import type { ProcessDefinition, Project } from '../shared/types';
 import { diagnostic } from '../shared/i18n';
 import { call } from './api';
@@ -49,8 +50,12 @@ export function LaunchEditor({ project, initial, commands, selected, close, save
         const data = JSON.parse(text.trim() || '{}');
         if (!data || typeof data !== 'object' || Array.isArray(data) ||
             Object.entries(data).some(([k,v]) => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) || typeof v !== 'string' || v.includes('\0') || v.length > 32768)) throw new Error();
+        if (Object.keys(data).some((k) => isUnsafeProfileEnv(k))) throw new Error('unsafe');
         profiles[name] = data;
-      } catch { throw new Error(t(name) + ' · ' + t('Enter a JSON object with variable names and string values.')); }
+      } catch (err) {
+        if ((err as Error)?.message === 'unsafe') throw new Error(t(name) + ' · ' + t(UNSAFE_PROFILE_ENV_MESSAGE));
+        throw new Error(t(name) + ' · ' + t('Enter a JSON object with variable names and string values.'));
+      }
     }
   } catch (e) { error = diagnostic(t, (e as Error).message); }
   return <ModalFrame wide title={project.name + ' · ' + t('Launch settings')} close={close}>

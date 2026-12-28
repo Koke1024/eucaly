@@ -25,9 +25,11 @@ export function DataDialog({ state, projectId, close }: { state: AppState; proje
     setBusy(true); setMessage(''); setError('');
     try {
       if (method === 'preferences.import') {
-        const data = await call<{settings?: {editor?:string; externalTerminal?:string};templates?:unknown[]}>(method);
+        const data = await call<{settings?: {editor?:string; editorArgs?:string[]; externalTerminal?:string; externalTerminalArgs?:string[]};templates?:unknown[]}>(method);
+        const describeTool = (bin?: string, args?: string[]) =>
+          bin ? [bin, ...(args ?? [])].join(' ') : args?.length ? args.join(' ') : '';
         if (data) ask({ method:'library.import', args:data, message: [t('Replace settings and templates? Projects and running commands are kept.'),
-          t('External tools'), data.settings?.editor, data.settings?.externalTerminal].filter(Boolean).join(' · ') });
+          t('External tools'), describeTool(data.settings?.editor, data.settings?.editorArgs), describeTool(data.settings?.externalTerminal, data.settings?.externalTerminalArgs)].filter(Boolean).join(' · ') });
       } else if (method === 'preferences.export') {
         if (await call(method)) setMessage(t('Export complete'));
       } else {

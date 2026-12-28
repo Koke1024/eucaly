@@ -366,11 +366,15 @@ export class Manager extends EventEmitter {
     this.disposeRuntime(p.id);
     this.store.state.processes = this.store.state.processes.filter((x) => x.id !== p.id);
   }
-  async removeProject(id: string) {
+  async removeProject(id: string, confirmed = false) {
     this.project(id);
     const processes = this.store.state.processes.filter((p) => p.projectId === id);
     if (processes.some((p) => this.runtime(p.id).status === 'adopted'))
       throw new Error('Project has adopted processes; wait for them to exit before removing it.');
+    for (const p of processes) {
+      if (['running', 'restarting'].includes(this.runtime(p.id).status))
+        this.requireProductionConfirmation(p, confirmed, true);
+    }
     for (const p of processes) await this.stop(p.id);
     for (const p of processes) this.disposeRuntime(p.id);
     if (this.store.state.profiles) delete this.store.state.profiles[id];
@@ -583,9 +587,10 @@ export class Manager extends EventEmitter {
     if (p.source === 'yaml' && data.name) p.yamlKey = data.name;
     this.changed();
   }
-  async removeProcess(id: string) {
+  async removeProcess(id: string, confirmed = false) {
     const p = this.definition(id);
-    await this.stop(id);
+    if (['running', 'restarting'].includes(this.runtime(id).status)) await this.stopRequested(id, confirmed);
+    else await this.stop(id);
     if (p.source === 'yaml' && !p.removedFromConfig) this.writeYaml(p, true);
     this.discardProcess(p);
     this.changed();
@@ -1147,11 +1152,12 @@ export class Manager extends EventEmitter {
       this.measuring = false;
     }
   }
-  async killChild(pid: number) {
+  async killChild(pid: number, confirmed = false) {
     const rows = await this.activity();
     const row = rows.find((p) => p.pid === pid);
     if (!row?.owned || !row.processId) throw new Error('Only owned process trees can be killed.');
-    if (this.runtime(row.processId).pid === pid) return this.stop(row.processId);
+    this.requireProductionConfirmation(this.definition(row.processId), confirmed, true);
+    if (this.runtime(row.processId).pid === pid) return this.stopRequested(row.processId, confirmed);
     await terminateOwnedTree(pid, () => {});
     this.notice(this.t('Process killed'), `PID ${pid}`);
   }

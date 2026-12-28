@@ -7,14 +7,14 @@ export function registerManagementTools({ register, client }: ToolContext) {
   const projectInput = z.object({ projectId: id }).strict();
   register(
     'eucaly_update_profile',
-    'Patch ordinary plaintext project variables using revision from eucaly_get_launch. Use null to remove a key. Do not send secrets. Does not select a profile, restart processes or return values.',
+    'Patch ordinary plaintext project variables using revision from eucaly_get_launch. Use null to remove a key. Unsafe execution-control variables (such as PATH, NODE_OPTIONS, LD_*, DYLD_*) are rejected. Do not send secrets. Does not select a profile, restart processes or return values.',
     profileChange,
     change,
     (args) => client.call('launch.profile', args)
   );
   register(
     'eucaly_switch_environment',
-    'Select the project environment for subsequent starts, using revision from eucaly_get_launch. Does not start or restart anything. Production operations require the desktop.',
+    'Select the project environment for subsequent starts, using revision from eucaly_get_launch. Does not start or restart anything. Leaving production and production operations require desktop confirmation.',
     selectEnvironment,
     change,
     (args) => client.call('launch.select', args)

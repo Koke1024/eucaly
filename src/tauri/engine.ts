@@ -7,7 +7,7 @@ import readline from 'node:readline';
 import { spawn } from 'node:child_process';
 import { z } from 'zod';
 import { Manager } from '../main/manager';
-import { Store } from '../main/store';
+import { Store, hardenDirectory } from '../main/store';
 import { detectScripts } from '../main/launch';
 import { dispatch, startApi } from '../main/api';
 import { isTrusted, isWithin } from '../main/config';
@@ -44,7 +44,7 @@ const alive = (pid: number) => {
 };
 
 function acquireHome() {
-  fs.mkdirSync(home, { recursive: true, mode: 0o700 });
+  hardenDirectory(home);
   try {
     const connection = JSON.parse(fs.readFileSync(path.join(home, 'connection.json'), 'utf8'));
     if (Number.isInteger(connection.pid) && connection.pid > 0 && alive(connection.pid))
@@ -142,7 +142,16 @@ async function request(method: string, input: unknown = {}) {
   if (method === 'production.confirm') {
     const action = z
       .object({
-        method: z.enum(['processes.start', 'processes.restart', 'processes.stop', 'commands.batch']),
+        method: z.enum([
+          'processes.start',
+          'processes.restart',
+          'processes.stop',
+          'commands.batch',
+          'activity.kill',
+          'processes.remove',
+          'projects.remove',
+          'launch.select'
+        ]),
         args: z.unknown()
       })
       .parse(input);

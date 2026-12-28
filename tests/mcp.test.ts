@@ -360,7 +360,12 @@ test('MCP group execution respects trust, dependencies and production. Profile c
     await rejects('control_group', action, /production/);
     await rejects('control_group', { ...action, confirmed: true });
     assert.equal(m.runtime(db.id).pid, undefined);
-    await tool('switch_environment', { projectId, expectedRevision: prod.revision, environment: 'test' });
+    await rejects(
+      'switch_environment',
+      { projectId, expectedRevision: prod.revision, environment: 'test' },
+      /production/
+    );
+    m.launchSettings.selectEnvironment({ projectId, expectedRevision: prod.revision, environment: 'test' }, true);
     m.definition(db.id).approvedHash = undefined;
     const batch = await tool('control_group', action);
     assert.equal(batch.results[0].id, db.id);

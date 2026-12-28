@@ -34,7 +34,7 @@ export async function dispatch(manager: Manager, method: string, input: unknown 
     case 'projects.move':
       return manager.moveProject(input);
     case 'projects.remove':
-      return manager.removeProject(id.parse(input).id);
+      return manager.removeProject(id.parse(input).id, confirmed);
     case 'projects.sync':
       return manager.syncConfig(id.parse(input).id);
     case 'groups.save':
@@ -46,7 +46,7 @@ export async function dispatch(manager: Manager, method: string, input: unknown 
     case 'launch.service':
       return manager.launchSettings.updateService(input);
     case 'launch.select':
-      return manager.launchSettings.selectEnvironment(input);
+      return manager.launchSettings.selectEnvironment(input, confirmed);
     case 'layout.get':
       return manager.ui.layout(input, false);
     case 'layout.update':
@@ -135,7 +135,7 @@ export async function dispatch(manager: Manager, method: string, input: unknown 
     case 'processes.organize':
       return manager.organize(input);
     case 'processes.remove':
-      return manager.removeProcess(id.parse(input).id);
+      return manager.removeProcess(id.parse(input).id, confirmed);
     case 'processes.review':
       return manager.review(id.parse(input).id);
     case 'processes.trust': {
@@ -194,7 +194,7 @@ export async function dispatch(manager: Manager, method: string, input: unknown 
     case 'activity':
       return manager.activity();
     case 'activity.kill':
-      return manager.killChild(z.object({ pid: z.number().int().positive() }).parse(input).pid);
+      return manager.killChild(z.object({ pid: z.number().int().positive() }).parse(input).pid, confirmed);
     case 'notify': {
       const v = z
         .object({
@@ -209,19 +209,45 @@ export async function dispatch(manager: Manager, method: string, input: unknown 
       throw new Error(`Unknown method: ${method}`);
   }
 }
+export const READ_ONLY_METHODS = new Set([
+  'state',
+  'doctor',
+  'version',
+  'launch.info',
+  'layout.get',
+  'preferences.desktop',
+  'library.list',
+  'diagnostics',
+  'ports.inspect',
+  'resources.list',
+  'logs.list',
+  'history.list',
+  'processes.review',
+  'processes.snapshot',
+  'processes.output',
+  'settings.get',
+  'commands.get',
+  'activity'
+]);
+const matchesBearer = (received: Buffer, expected: Buffer) =>
+  received.length === expected.length && timingSafeEqual(received, expected);
+
 export async function startApi(manager: Manager) {
   const token = randomBytes(32).toString('hex');
+  const readOnlyToken = randomBytes(32).toString('hex');
+  const expectedFull = Buffer.from(`Bearer ${token}`);
+  const expectedReadOnly = Buffer.from(`Bearer ${readOnlyToken}`);
   const server = http.createServer(async (req, res) => {
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     const received = Buffer.from(req.headers.authorization || '');
-    const expected = Buffer.from(`Bearer ${token}`);
+    const isFull = matchesBearer(received, expectedFull);
+    const isReadOnly = matchesBearer(received, expectedReadOnly);
     if (
       req.headers.origin ||
       !/^127\.0\.0\.1:\d+$/.test(req.headers.host || '') ||
-      received.length !== expected.length ||
-      !timingSafeEqual(received, expected)
+      (!isFull && !isReadOnly)
     ) {
       res.writeHead(403);
       res.end(JSON.stringify({ error: 'Forbidden' }));
@@ -243,6 +269,11 @@ export async function startApi(manager: Manager) {
       const { method, args } = z
         .object({ method: z.string(), args: z.unknown().optional() })
         .parse(JSON.parse(Buffer.concat(chunks).toString()));
+      if (!isFull && !READ_ONLY_METHODS.has(method)) {
+        res.writeHead(403);
+        res.end(JSON.stringify({ error: 'Read-only token cannot perform write actions.' }));
+        return;
+      }
       const result = await dispatch(manager, method, args);
       res.end(JSON.stringify({ result: result ?? null }));
     } catch (error) {
@@ -255,11 +286,14 @@ export async function startApi(manager: Manager) {
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('API failed to bind.');
   const file = path.join(manager.store.directory, 'connection.json');
+  const readOnlyFile = path.join(manager.store.directory, 'connection-readonly.json');
   atomicJSON(file, { port: address.port, token, apiVersion: API_VERSION, pid: process.pid });
+  atomicJSON(readOnlyFile, { port: address.port, token: readOnlyToken, apiVersion: API_VERSION, pid: process.pid });
   return {
     port: address.port,
     close: async () => {
       fs.rmSync(file, { force: true });
+      fs.rmSync(readOnlyFile, { force: true });
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }

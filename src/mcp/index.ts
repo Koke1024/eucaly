@@ -2,6 +2,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { VERSION } from '../shared/types';
+import { DesktopClient } from '../shared/desktop-client';
 import { createMcpServer } from './server';
 
 const args = process.argv.slice(2);
@@ -38,7 +39,7 @@ async function main() {
     return;
   }
   if (args.some((arg) => arg !== '--read-only')) throw new Error('Unknown argument. Run eucaly-mcp --help.');
-  const server = createMcpServer(undefined, { readOnly });
+  const server = createMcpServer(new DesktopClient(undefined, { readOnly }), { readOnly });
   const transport = new StdioServerTransport();
   await server.connect(transport);
   let closing = false;

@@ -117,7 +117,7 @@ export function WorkspaceDialogs({
               text: t('Stop owned processes and remove “{name}” from Eucaly. Files on disk stay in place.', {
                 name: p.name
               }),
-              action: () => call('projects.remove', { id: p.id })
+              action: () => call('production.confirm', { method: 'projects.remove', args: { id: p.id } })
             })
           }
         />
@@ -289,7 +289,7 @@ export function WorkspaceDialogs({
               text: t('Stop and delete “{name}”. YAML commands are also removed from eucaly.yml.', {
                 name: p.name
               }),
-              action: () => call('processes.remove', { id: p.id })
+              action: () => call('production.confirm', { method: 'processes.remove', args: { id: p.id } })
             })
           }
         />

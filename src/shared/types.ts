@@ -1,5 +1,5 @@
 import type { LanguagePreference, Language } from './i18n';
-export const VERSION = '1.9.1';
+export const VERSION = '1.9.2';
 export const API_VERSION = 1;
 export type Status = 'stopped' | 'running' | 'exited' | 'failed' | 'restarting' | 'exhausted' | 'adopted';
 export interface Workspace {

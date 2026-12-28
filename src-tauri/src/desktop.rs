@@ -1,8 +1,10 @@
 use super::{show_windows, Engine, Reply};
 use serde_json::{json, Value};
 use std::{
+    io::Write,
     path::PathBuf,
     sync::{Arc, Mutex},
+    time::{SystemTime, UNIX_EPOCH},
 };
 use tauri::{
     menu::{MenuItem, Submenu},
@@ -109,10 +111,30 @@ pub fn configure(app: &AppHandle, args: Option<Value>) -> Reply {
                 .map_err(|e| e.to_string())?;
             }
             if change {
-                let temp = bindings.file.with_extension("tmp");
-                std::fs::write(&temp, json!(next).to_string())
-                    .and_then(|_| std::fs::rename(&temp, &bindings.file))
-                    .map_err(|e| e.to_string())?;
+                let nonce = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .map(|d| d.as_nanos())
+                    .unwrap_or(0);
+                let temp = bindings
+                    .file
+                    .with_extension(format!("{}.{}.tmp", std::process::id(), nonce));
+                let write_tmp = || -> std::io::Result<()> {
+                    let mut options = std::fs::OpenOptions::new();
+                    options.write(true).create_new(true);
+                    #[cfg(unix)]
+                    {
+                        use std::os::unix::fs::OpenOptionsExt;
+                        options.mode(0o600);
+                    }
+                    let mut file = options.open(&temp)?;
+                    file.write_all(json!(next).to_string().as_bytes())?;
+                    file.sync_all()?;
+                    Ok(())
+                };
+                if let Err(err) = write_tmp().and_then(|_| std::fs::rename(&temp, &bindings.file)) {
+                    let _ = std::fs::remove_file(&temp);
+                    return Err(err.to_string());
+                }
             }
             Ok(())
         };

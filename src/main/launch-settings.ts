@@ -57,9 +57,11 @@ export class LaunchSettings {
     this.save({ projectId, ...config });
     return this.info(projectId);
   }
-  selectEnvironment(input: unknown) {
+  selectEnvironment(input: unknown, confirmed = false) {
     const { projectId, expectedRevision, environment } = selectEnvironment.parse(input);
     const config = this.editableLaunch(projectId, expectedRevision);
+    if (!confirmed && config.environment === 'production' && environment !== 'production')
+      throw new Error('Confirm production actions in the desktop app.');
     this.save({ projectId, ...config, environment });
     return this.info(projectId);
   }

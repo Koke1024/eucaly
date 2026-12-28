@@ -39,7 +39,7 @@ MCP の標準出力は JSON-RPC 専用です。AI クライアントの起動コ
 EUCALY_HOME=/absolute/custom/home node bin/eucaly-mcp.cjs --config codex
 ```
 
-サーバーは呼び出しごとに `connection.json` を読み、アプリの再起動後も接続先を更新します。クライアントにポートや認証トークンを転記する必要はありません。
+サーバーは呼び出しごとに、通常は `connection.json`、読み取り専用では `connection-readonly.json` から接続情報を取得します。アプリの再起動後も接続先を更新するため、クライアントにポートや認証トークンを転記する必要はありません。
 
 ## 公開ツール一覧
 
@@ -105,8 +105,8 @@ IDは一覧にある完全なUUIDを使います。コマンドやプロジェ�
 
 1. `eucaly_get_launch` に `projectId` を渡します。変更時は取得した `revision` を `expectedRevision` に指定します。起動設定の変更ごとに返る新しい値を次の変更に使います。
 2. `eucaly_update_service` に `projectId`、`commandId`、`expectedRevision`、`patch` を渡します。例は `{"dependencies":["依存先ID"],"check":"http","port":8080,"path":"/health"}` です。依存先配列は全置換します。チェックは `tcp`、`http`、`off` が選べます。ポート解除は `{"check":"off","port":null}` です。
-3. `eucaly_update_profile` は `projectId`、`expectedRevision`、`profile` と `patch` を受け取ります。`profile` は `development`、`test`、`production`。例は `{"PORT":"8080","OLD_KEY":null}` です。値は平文保存です。秘密情報はデスクトップで保護された変数として登録します。
-4. `eucaly_switch_environment` は `projectId`、`expectedRevision`、`environment` を受け取ります。`default` で標準環境に戻ります。起動中のプロセスには次回起動時に反映します。
+3. `eucaly_update_profile` は `projectId`、`expectedRevision`、`profile` と `patch` を受け取ります。`profile` は `development`、`test`、`production`。例は `{"PORT":"8080","OLD_KEY":null}` です。値は平文保存です。秘密情報はデスクトップで保護された変数として登録します。実行制御に関わる環境変数（`PATH`、`NODE_OPTIONS`、`LD_*`、`DYLD_*` 等）は設定できません。
+4. `eucaly_switch_environment` は `projectId`、`expectedRevision`、`environment` を受け取ります。`default` で標準環境に戻ります。起動中のプロセスには次回起動時に反映します。`production` からの環境切り替えはデスクトップでの確認が必要です。
 5. `eucaly_save_group` に `projectId`、`name`、`ids` を渡し、必要な依存先もメンバーに含めます。`eucaly_control_group` には `projectId`、`groupId`、`action` を指定します。`start` は依存順、`stop` は逆順、`restart` は停止中の承認済みコマンドも起動します。対象外の依存先は起動しません。各メンバーの結果を確認します。
 
 本番の起動・停止・再起動にはデスクトップでの確認が必要です。グループの実行でもこの制限は変わりません。
@@ -133,7 +133,7 @@ IDは一覧にある完全なUUIDを使います。コマンドやプロジェ�
 }
 ```
 
-設定項目は `language`（`system` / `ja` / `en`）、`theme`、`accent`、`density`、`notifications`（`Important` / `All` / `None`）、`desktopNotifications`、`bell`、`fontSize`（10〜28）、`maxConcurrent`（整数1〜256）、`editor`、`editorArgs`、`externalTerminal`、`externalTerminalArgs`、`shortcuts`。未指定の設定は保持する。`shortcuts` はキーごとにマージし、引数配列はフィールド全体を置き換える。空のpatch、未知のキー、範囲外の値はエラーになる。
+設定項目は `language`（`system` / `ja` / `en`）、`theme`、`accent`、`density`、`notifications`（`Important` / `All` / `None`）、`desktopNotifications`、`bell`、`fontSize`（10〜28）、`maxConcurrent`（整数1〜256）、`shortcuts`。外部ツール（`editor`、`editorArgs`、`externalTerminal`、`externalTerminalArgs`）は安全のためデスクトップ画面からのみ変更できる。未指定の設定は保持する。`shortcuts` はキーごとにマージする。空のpatch、未知のキー、範囲外の値はエラーになる。
 
 設定画面を開いたまま MCP で更新すると、編集中の項目は下書きを保持し、それ以外は更新を反映します。**設定を保存** は手入力した項目だけを更新します。同じ項目を両方で編集した場合は、最後に保存した値が有効です。
 

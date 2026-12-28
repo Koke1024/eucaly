@@ -26,13 +26,19 @@ export const settingsPatchSchema = settingsSchema.partial().refine(
   'Provide at least one setting to update.'
 );
 
+export const mcpSettingsPatchSchema = settingsSchema
+  .omit({ editor: true, editorArgs: true, externalTerminal: true, externalTerminalArgs: true })
+  .partial()
+  .strict()
+  .refine(patch => Object.keys(patch).length > 0, 'Provide at least one setting to update.');
+
 export const commandFields = {
   name: z.string().trim().min(1).max(120),
   command: z.string().trim().min(1).max(65536),
   working_dir: z.string().nullable(),
   auto_start: z.boolean(),
   auto_restart: z.boolean(),
-  restart_when_changed: z.array(z.string()),
+  restart_when_changed: z.array(z.string().max(512)).max(100),
   env: z.record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/), z.string()),
   favorite: z.boolean(),
   lesser: z.boolean(),

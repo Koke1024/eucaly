@@ -3,11 +3,46 @@ import { environments } from './launch';
 
 const id = z.string().uuid();
 const variable = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/);
+const UNSAFE_PROFILE_ENV_EXACT = new Set([
+  'PATH',
+  'PATHEXT',
+  'COMSPEC',
+  'SHELL',
+  'ENV',
+  'BASH_ENV',
+  'PROMPT_COMMAND',
+  'IFS',
+  'ZDOTDIR',
+  'NODE_OPTIONS',
+  'NODE_PATH',
+  'PYTHONSTARTUP',
+  'PYTHONPATH',
+  'PERL5OPT',
+  'PERL5LIB',
+  'RUBYOPT',
+  'RUBYLIB',
+  'JAVA_TOOL_OPTIONS',
+  '_JAVA_OPTIONS',
+  'JDK_JAVA_OPTIONS',
+  'GIT_SSH_COMMAND',
+  'GIT_EXEC_PATH',
+  'ELECTRON_RUN_AS_NODE',
+  'DOTNET_STARTUP_HOOKS',
+  'COR_PROFILER',
+  'CORECLR_PROFILER'
+]);
+const UNSAFE_PROFILE_ENV_PREFIXES = ['LD_', 'DYLD_', 'BASH_FUNC_'];
+export const UNSAFE_PROFILE_ENV_MESSAGE = 'Unsafe execution variable cannot be set in a project profile.';
+export function isUnsafeProfileEnv(name: string) {
+  const upper = name.toUpperCase();
+  return UNSAFE_PROFILE_ENV_EXACT.has(upper) || UNSAFE_PROFILE_ENV_PREFIXES.some((prefix) => upper.startsWith(prefix));
+}
+const profileVariable = variable.refine((name) => !isUnsafeProfileEnv(name), UNSAFE_PROFILE_ENV_MESSAGE);
 const value = z
   .string()
   .max(32768)
   .regex(/^[^\0]*$/);
-const variables = z.record(variable, value);
+const variables = z.record(profileVariable, value);
 const service = z
   .object({
     dependencies: z.array(id),
@@ -63,5 +98,12 @@ export const profileChange = z
     patch: z
       .record(variable, value.nullable())
       .refine((v) => Object.keys(v).length > 0, 'Provide at least one variable.')
+      .superRefine((patch, ctx) => {
+        for (const [key, val] of Object.entries(patch)) {
+          if (val !== null && isUnsafeProfileEnv(key)) {
+            ctx.addIssue({ code: 'custom', path: [key], message: UNSAFE_PROFILE_ENV_MESSAGE });
+          }
+        }
+      })
   })
   .strict();

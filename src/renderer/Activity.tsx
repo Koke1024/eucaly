@@ -97,6 +97,6 @@ export function Activity({ error, run, state, open }: {
         {!rows ? t("Loading activity…") : q ? t("No matches") : mode === 'Ports' ? t("No listening TCP ports detected") : t("No active processes")}
       </div>}
     </div>
-    {kill && <ModalFrame title={t("Kill process?")} close={() => setKill(undefined)}><div className="dialog-body"><p>{t('Terminate PID {pid} and its children?', { pid: kill.pid })}</p><pre>{kill.command}</pre><p className="hint">{t("An enabled auto-restart policy may restart a command after killing a child.")}</p></div><div className="dialog-footer"><button className="button" onClick={() => setKill(undefined)}>{t("Cancel")}</button><button className="button danger" onClick={() => void run(async () => { await call('activity.kill', { pid: kill.pid }); setKill(undefined); })}>{t("Kill process")}</button></div></ModalFrame>}
+    {kill && <ModalFrame title={t("Kill process?")} close={() => setKill(undefined)}><div className="dialog-body"><p>{t('Terminate PID {pid} and its children?', { pid: kill.pid })}</p><pre>{kill.command}</pre><p className="hint">{t("An enabled auto-restart policy may restart a command after killing a child.")}</p></div><div className="dialog-footer"><button className="button" onClick={() => setKill(undefined)}>{t("Cancel")}</button><button className="button danger" onClick={() => void run(async () => { await call('production.confirm', { method: 'activity.kill', args: { pid: kill.pid } }); setKill(undefined); })}>{t("Kill process")}</button></div></ModalFrame>}
   </div>;
 }

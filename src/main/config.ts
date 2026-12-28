@@ -6,17 +6,22 @@ import { z } from 'zod';
 import type { CommandConfig, ProcessDefinition } from '../shared/types';
 
 export const MAX_CONFIG_BYTES = 1024 * 1024;
+export const MAX_WATCH_PATTERNS = 100;
+export const MAX_WATCH_PATTERN_LENGTH = 512;
 export const configSchema = z.object({
   command: z.string().trim().min(1).max(65536), working_dir: z.string().nullable().default(null),
   auto_start: z.boolean().default(true), auto_restart: z.boolean().default(false),
-  restart_when_changed: z.array(z.string()).default([]),
+  restart_when_changed: z.array(z.string().max(MAX_WATCH_PATTERN_LENGTH)).max(MAX_WATCH_PATTERNS).default([]),
   env: z.record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/), z.string()).default({})
 }).strict();
 const yamlSchema = z.object({ name: z.string().optional(), icon: z.string().optional(), icon_initials: z.string().max(8).optional(), processes: z.record(z.string().min(1), configSchema).default({}) }).strict();
 export function readConfig(root: string) {
   const file = path.join(root, 'eucaly.yml');
   if (!fs.existsSync(file)) return yamlSchema.parse({});
-  const stat = fs.statSync(file);
+  const realRoot = fs.realpathSync(root);
+  const realFile = fs.realpathSync(file);
+  if (!isWithin(realRoot, realFile)) throw new Error('eucaly.yml must resolve to a file inside the project.');
+  const stat = fs.statSync(realFile);
   if (!stat.isFile() || stat.size > MAX_CONFIG_BYTES) throw new Error('eucaly.yml must be a file no larger than 1 MiB.');
   const data = fs.readFileSync(file);
   if (data.length > MAX_CONFIG_BYTES) throw new Error('eucaly.yml exceeds 1 MiB.');
@@ -48,18 +53,68 @@ export function commandRevision(p: ProcessDefinition) {
     tags: p.tags, order: p.order, removedFromConfig: p.removedFromConfig || false
   })).digest('hex');
 }
-export function watchPattern(root: string, pattern: string): { root: string; regex: RegExp } | null {
-  if (!pattern || path.posix.isAbsolute(pattern) || path.win32.isAbsolute(pattern) || pattern.includes('\\') || pattern.split('/').includes('..')) return null;
+type GlobToken = { kind: 'dirStar' } | { kind: 'star' } | { kind: 'any' } | { kind: 'lit'; char: string };
+function tokenizeGlob(pattern: string): GlobToken[] {
+  const tokens: GlobToken[] = [];
+  for (let i = 0; i < pattern.length; i++) {
+    if (pattern.slice(i, i + 3) === '**/') {
+      const prev = tokens.at(-1);
+      if (prev?.kind !== 'dirStar') tokens.push({ kind: 'dirStar' });
+      i += 2;
+    } else if (pattern[i] === '*') {
+      if (tokens.at(-1)?.kind !== 'star') tokens.push({ kind: 'star' });
+    } else if (pattern[i] === '?') {
+      tokens.push({ kind: 'any' });
+    } else {
+      tokens.push({ kind: 'lit', char: pattern[i] });
+    }
+  }
+  return tokens;
+}
+function matchGlob(tokens: GlobToken[], text: string): boolean {
+  const n = text.length;
+  let prev = new Uint8Array(n + 1);
+  let next = new Uint8Array(n + 1);
+  prev[0] = 1;
+  for (const token of tokens) {
+    next.fill(0);
+    if (token.kind === 'star') {
+      let seen = 0;
+      for (let j = 0; j <= n; j++) {
+        if (prev[j]) seen = 1;
+        if (seen) next[j] = 1;
+      }
+    } else if (token.kind === 'dirStar') {
+      let seen = 0;
+      for (let j = 0; j <= n; j++) {
+        if (prev[j]) {
+          next[j] = 1;
+          seen = 1;
+        }
+        if (seen && j < n && text[j] === '/') next[j + 1] = 1;
+      }
+    } else if (token.kind === 'any') {
+      for (let j = 0; j < n; j++) {
+        if (prev[j]) next[j + 1] = 1;
+      }
+    } else {
+      const ch = token.char;
+      for (let j = 0; j < n; j++) {
+        if (prev[j] && text[j] === ch) next[j + 1] = 1;
+      }
+    }
+    const swap = prev;
+    prev = next;
+    next = swap;
+  }
+  return prev[n] === 1;
+}
+export function watchPattern(root: string, pattern: string): { root: string; regex: { test(value: string): boolean } } | null {
+  if (!pattern || pattern.length > MAX_WATCH_PATTERN_LENGTH || path.posix.isAbsolute(pattern) || path.win32.isAbsolute(pattern) || pattern.includes('\\') || pattern.split('/').includes('..')) return null;
   const prefix = pattern.split('/'); const firstWildcard = prefix.findIndex(p => /[*?]/.test(p));
   const base = firstWildcard === -1 ? path.dirname(pattern) : prefix.slice(0, firstWildcard).join('/') || '.';
   const candidate = path.resolve(root, base);
   try { if (!isWithin(fs.realpathSync(root), fs.realpathSync(candidate)) || !fs.statSync(candidate).isDirectory()) return null; } catch { return null; }
-  let regex = '^';
-  for (let i = 0; i < pattern.length; i++) {
-    if (pattern.slice(i, i + 3) === '**/') { regex += '(?:.*/)?'; i += 2; }
-    else if (pattern[i] === '*') regex += '.*';
-    else if (pattern[i] === '?') regex += '.';
-    else regex += pattern[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  }
-  return { root: candidate, regex: new RegExp(regex + '$') };
+  const tokens = tokenizeGlob(pattern);
+  return { root: candidate, regex: { test: (value: string) => matchGlob(tokens, value) } };
 }

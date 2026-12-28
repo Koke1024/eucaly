@@ -57,7 +57,7 @@ Eucaly は Tauri 2 のデスクトップアプリです。Rust がウィンド�
 ## デスクトップと外部操作の境界
 
 - 画面の権限とコンテンツの読み込みは `src-tauri/capabilities/main.json` と `src-tauri/tauri.conf.json` で制限します。Rust はローカルのワークスペース画面との通信を受け付け、外部ページへの移動を拒否します。
-- `src/main/api.ts` は `127.0.0.1` のみで待ち受けます。Bearer トークンと Host を検証し、Origin を含む要求を拒否します。リクエスト本文の上限は 2 MiB です。`connection.json` にはポートとトークンが含まれます。
+- `src/main/api.ts` は `127.0.0.1` のみで待ち受けます。Bearer トークンと Host を検証し、Origin を含む要求を拒否します。リクエスト本文の上限は 2 MiB です。通常の接続情報は `connection.json`、読み取り専用の接続情報は `connection-readonly.json` に保存します。読み取り専用トークンでは API 側でも変更操作を拒否します。
 - `src/main/managed-ui.ts` はレイアウトやデスクトップ設定の要求を検証し、1つのウィンドウが処理した結果を全ウィンドウに反映します。資格情報の操作や本番実行の承認はデスクトップ内部に限定します。
 - `src/main/protected-variables.ts` は保護された環境変数を OS の資格情報ストアから起動時に取得します。通常の環境変数は平文で保存されます。コマンドが出力した機密値はログや MCP の応答に含まれる可能性があります。
 
@@ -103,7 +103,7 @@ node scripts/tauri.mjs build --bundles app
 1. アプリを起動し、配布フォルダーで Windows は `.\eucaly.cmd doctor --json`、macOS は `./eucaly doctor --json` を実行して `connected` が `true` になることを確認します。
 2. 一時プロジェクトにコマンドを登録して起動し、タグの編集やプロジェクトの並べ替えで PID と承認が変わらないことを確認します。
 3. 対話ターミナルに入力し、ウィンドウを閉じてからトレイやメニューバーで再表示します。Windows では最小化でも同じ確認を行います。
-4. **Eucaly を終了** を選び、管理プロセスの停止と `connection.json` の削除を確認します。
+4. **Eucaly を終了** を選び、管理プロセスの停止と `connection.json`、`connection-readonly.json` の削除を確認します。
 
 Windows の配布処理では実行ファイルの CPU 種別、Node-API、依存 DLL、同梱ファイルの構成を検証します。結果は配布フォルダーの `package-verification.json` に保存されます。
 

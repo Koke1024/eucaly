@@ -1,6 +1,6 @@
 import { runtimeIndex } from '../shared/state-index';
 import { z } from 'zod';
-import { commandCreateSchema, commandUpdateSchema, settingsPatchSchema, tagsSchema } from '../shared/settings-schema';
+import { commandCreateSchema, commandUpdateSchema, mcpSettingsPatchSchema, tagsSchema } from '../shared/settings-schema';
 import type { ProcessDefinition } from '../shared/types';
 import { matchesTags } from '../shared/tags';
 import { id, idInput, empty, read, change, create, execute, type ToolContext } from './registry';
@@ -27,8 +27,8 @@ export function registerCoreTools({ register, client, state }: ToolContext) {
   );
   register(
     'eucaly_update_settings',
-    'Patch application settings. Omitted settings are preserved. shortcuts merge by key; argument arrays replace the existing array. Does not start or restart processes.',
-    z.object({ patch: settingsPatchSchema }).strict(),
+    'Patch application settings. Omitted settings are preserved. shortcuts merge by key. External editor and terminal paths/arguments are desktop-only. Does not start or restart processes.',
+    z.object({ patch: mcpSettingsPatchSchema }).strict(),
     change,
     ({ patch }) => client.call('settings.update', patch)
   );
