@@ -41,7 +41,8 @@ jobs:
           app="$folder/Eucaly.app"
           codesign --force --sign - "$app"
           codesign --verify --strict "$app"
-          lipo -verify_arch arm64 "$app/Contents/MacOS/eucaly-tauri"
+          lipo "$app/Contents/MacOS/eucaly-tauri" -verify_arch arm64
+          lipo "$app/Contents/MacOS/eucaly-node" -verify_arch arm64
           test "$("$folder/eucaly" --version)" = "$version"
           test "$("$folder/eucaly-mcp" --version)" = "$version"
           node scripts/tauri-app-test.mjs "$app"
@@ -52,7 +53,7 @@ jobs:
           mkdir -p staging
           ditto "release/tauri/$version/Eucaly-darwin-arm64" staging/Eucaly
           ln -s /Applications staging/Applications
-          hdiutil create -volname Eucaly -srcfolder staging -format UDZO "$dmg"
+          hdiutil create -volname Eucaly -srcfolder staging -fs HFS+ -format UDZO "$dmg"
           hdiutil verify "$dmg"
           mount="$RUNNER_TEMP/eucaly-image"
           hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$dmg"
