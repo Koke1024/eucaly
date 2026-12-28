@@ -16,7 +16,12 @@ Eucaly は、開発サーバーやワーカー、対話ターミナル、ログ�
 
 ## 起動
 
-Windows では配布フォルダーの `Eucaly.exe`、macOS では `Eucaly.app` を開きます。アプリの実行に必要な Node.js は同梱されています。登録するコマンドに必要なツールは別途用意します。
+[GitHub Releases](https://github.com/Koke1024/eucaly/releases/latest) から、お使いの環境に合うファイルをダウンロードします。
+
+- **Windows x64** — `-setup.exe` を実行してインストールし、スタートメニューから Eucaly を開きます。
+- **macOS（Apple Silicon）** — `.dmg` を開き、`Eucaly` フォルダーごと「アプリケーション」にコピーして、中の `Eucaly.app` を開きます。
+
+アプリの実行に必要な Node.js は同梱されています。登録するコマンドに必要なツールは別途用意します。
 
 ソースから起動するには、Node.js 22.12 以降、npm、Rust stable、各 OS の [ビルド環境](docs/tauri.md#ソースからビルド) が必要です。
 
